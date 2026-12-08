@@ -40,7 +40,7 @@ in background ogni pochi giorni, non devo più pensare agli aggiornamenti.
 1. **Aggiorna prima topgrade.** Altrimenti il passaggio Homebrew dell'esecuzione aggiorna topgrade stesso e
    `--cleanup` rimuove la cartella della versione ancora in esecuzione. I passaggi successivi che toccano posizioni
    protette (per esempio un disco esterno) vengono allora negati da macOS, con messaggi fuorvianti.
-2. **Avvia topgrade senza domande** (`--yes --no-ask-retry --no-self-update --cleanup`, esclusi gli aggiornamenti di
+2. **Avvia topgrade senza domande** (`--yes --no-ask-retry --disable self_update --cleanup`, esclusi gli aggiornamenti di
    sistema di macOS perché chiedono una password).
 3. **Riavvia i servizi Homebrew** che eseguono ancora una versione la cui cartella è appena stata rimossa.
 4. **Ripete una volta ogni passaggio non riuscito**, dopo una breve pausa, proprio quel passaggio

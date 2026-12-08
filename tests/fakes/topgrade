@@ -17,6 +17,14 @@ if sys.argv[1:] == ["--version"]:
     version = open(version_file).read().strip() if version_file and os.path.exists(version_file) else plan.get("version", "17.12.3")
     print("topgrade " + version)
     sys.exit(0)
+# Like topgrade 18: the old flag is gone, and the first run of a new major version asks "Continue?",
+# which fails without a terminal unless TOPGRADE_SKIP_BRKC_NOTIFY=true.
+if "--no-self-update" in sys.argv:
+    print("error: unexpected argument '--no-self-update' found")
+    sys.exit(2)
+if plan.get("breaking_notice") and os.environ.get("TOPGRADE_SKIP_BRKC_NOTIFY") != "true":
+    print("Continue? (Y)es / (N)oError: Device not configured (os error 6)")
+    sys.exit(1)
 part = plan["retry" if "--only" in sys.argv else "main"]
 print(part.get("text", "== working =="))
 time.sleep(part.get("sleep", 0))

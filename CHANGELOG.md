@@ -3,6 +3,19 @@
 All notable changes to Upgrade All. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/).
 
+## 1.1.0 - 2026-12-08
+
+### Fixed
+- Works with topgrade 18: `--no-self-update` was removed there and every run stopped with
+  "unexpected argument '--no-self-update'". The self-update step is now switched off with `--disable self_update`
+  (main run, retry and `grant-access`).
+- The first run of a new major topgrade version no longer stops at the "Continue?" question about breaking
+  changes, which fails without a terminal: runs set `TOPGRADE_SKIP_BRKC_NOTIFY=true`.
+
+### Added
+- Optional password dialog for casks that need administrator rights (`askpass_dialog`, `askpass_timeout_seconds`
+  in `config.json`, off by default). Was already in the installed copy since 2026-10-23 but missing from the repo.
+
 ## 1.0.0 - 2026-10-06
 
 First public release. Grew out of a personal script that has kept a Mac up to date every three days since

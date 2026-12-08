@@ -25,7 +25,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
 
-from . import __version__, summary
+from . import __version__, askpass, summary
 from .config import Config, Paths, search_path, system_language
 
 EXIT_OK, EXIT_PROBLEMS, EXIT_SETUP, EXIT_BUSY = 0, 1, 2, 75
@@ -195,6 +195,26 @@ def tidy_up(paths: Paths, keep_runs: int, home: Path) -> None:
     to_trash(files, home)
 
 
+# topgrade 18 removed `--no-self-update`; the step `self_update` is switched off with `--disable` instead
+# (topgrade's own notice: "`--no-self-update`: use `--disable self_update`"). Brew updates topgrade anyway.
+NO_SELF_UPDATE = "self_update"
+
+
+def topgrade_base(topgrade: str) -> list:
+    """topgrade without questions. `--disable` follows separately so it can be merged with disable_steps."""
+    return [topgrade, "--yes", "--no-ask-retry"]
+
+
+def run_env(config: Config, paths: Paths) -> dict:
+    # The first run of a new major version of topgrade prints its breaking changes and asks "Continue?".
+    # Without a terminal that question fails ("Device not configured") and the run stops (measured
+    # 2026-12-08 with 18.0.0). TOPGRADE_SKIP_BRKC_NOTIFY=true skips it (src/breaking_changes.rs).
+    env = {"NO_COLOR": "1", "TOPGRADE_SKIP_BRKC_NOTIFY": "true"}
+    if config.askpass_dialog:
+        env["SUDO_ASKPASS"] = str(askpass.write(paths.askpass, config.askpass_timeout_seconds))
+    return env
+
+
 def update(config: Config, paths: Paths, system: System, now=datetime.now) -> RunResult:
     from . import report  # late import keeps run.py importable without the report's size
 
@@ -217,6 +237,8 @@ def update(config: Config, paths: Paths, system: System, now=datetime.now) -> Ru
     result.topgrade_path = os.path.realpath(topgrade)
     result.version_before = topgrade_version(system, topgrade)
 
+    env = run_env(config, paths)
+
     # 1. topgrade first
     if config.pre_upgrade_topgrade and brew and system.output([brew, "list", "--versions", "topgrade"])[0] == 0:
         with open(log, "a") as out:
@@ -226,15 +248,14 @@ def update(config: Config, paths: Paths, system: System, now=datetime.now) -> Ru
     result.topgrade_path = os.path.realpath(topgrade)
 
     # 2. main run
-    args = [topgrade, "--yes", "--no-ask-retry", "--no-self-update"]
+    args = topgrade_base(topgrade)
     if config.cleanup:
         args.append("--cleanup")
-    if config.disable_steps:
-        args += ["--disable"] + list(config.disable_steps)
+    args += ["--disable", NO_SELF_UPDATE] + [s for s in config.disable_steps if s != NO_SELF_UPDATE]
     args += list(config.extra_topgrade_args)
     with open(log, "a") as out:
         out.write("\n―― upgrade-all: %s ――\n" % " ".join(args))
-    result.main_exit, result.timed_out = system.run(args, log, {"NO_COLOR": "1"}, timeout=float(config.timeout_minutes) * 60)
+    result.main_exit, result.timed_out = system.run(args, log, env, timeout=float(config.timeout_minutes) * 60)
 
     # 3. services that still run a removed version
     if config.restart_outdated_services and brew:
@@ -263,8 +284,8 @@ def update(config: Config, paths: Paths, system: System, now=datetime.now) -> Ru
         retry_log = paths.logs / ("%s_retry.log" % stamp)
         retry_log.touch()
         result.retry_log_file = str(retry_log)
-        system.run([topgrade, "--yes", "--no-ask-retry", "--no-self-update", "--only"] + ids, retry_log,
-                   {"NO_COLOR": "1"}, timeout=float(config.timeout_minutes) * 60)
+        system.run(topgrade_base(topgrade) + ["--disable", NO_SELF_UPDATE, "--only"] + ids, retry_log,
+                   env, timeout=float(config.timeout_minutes) * 60)
         retry_text = retry_log.read_text(errors="replace")
         retry_steps = dict(summary.steps(retry_text))
         result.retried = [label for label in failed if summary.step_id(label)]

@@ -41,7 +41,7 @@ mises à jour.
 1. **Met d'abord à jour topgrade.** Sinon, l'étape Homebrew de l'exécution met à jour topgrade lui-même et
    `--cleanup` supprime le dossier de la version encore en cours d'exécution. Les étapes suivantes qui touchent des
    emplacements protégés (par exemple un disque externe) sont alors refusées par macOS, avec des messages trompeurs.
-2. **Lance topgrade sans questions** (`--yes --no-ask-retry --no-self-update --cleanup`, sans les mises à jour
+2. **Lance topgrade sans questions** (`--yes --no-ask-retry --disable self_update --cleanup`, sans les mises à jour
    système de macOS, car elles demandent un mot de passe).
 3. **Redémarre les services Homebrew** qui exécutent encore une version dont le dossier vient d'être supprimé.
 4. **Relance une fois chaque étape échouée**, après une courte pause, avec exactement cette étape

@@ -40,7 +40,7 @@ plano cada pocos días, ya no tengo que pensar en las actualizaciones.
 1. **Actualiza primero topgrade.** De lo contrario, el paso de Homebrew de la ejecución actualiza el propio topgrade
    y `--cleanup` elimina la carpeta de la versión que todavía se está ejecutando. Los pasos posteriores que tocan
    ubicaciones protegidas (por ejemplo, un disco externo) son entonces denegados por macOS, con mensajes engañosos.
-2. **Ejecuta topgrade sin preguntas** (`--yes --no-ask-retry --no-self-update --cleanup`; las actualizaciones del
+2. **Ejecuta topgrade sin preguntas** (`--yes --no-ask-retry --disable self_update --cleanup`; las actualizaciones del
    sistema de macOS quedan fuera porque piden una contraseña).
 3. **Reinicia los servicios de Homebrew** que todavía ejecutan una versión cuya carpeta acaba de eliminarse.
 4. **Reintenta una vez cada paso fallido**, tras una breve pausa, exactamente ese paso (`topgrade --only <step>`).

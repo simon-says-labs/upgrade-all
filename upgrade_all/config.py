@@ -54,6 +54,10 @@ class Paths:
         return self.logs / "reports"
 
     @property
+    def askpass(self) -> Path:
+        return self.support / "askpass"
+
+    @property
     def lock(self) -> Path:
         return self.support / "run.lock"
 
@@ -72,6 +76,8 @@ class Config:
     open_report: str = "always"          # always | problems | never
     keep_runs: int = 60
     access_probe_step: str = "skills"
+    askpass_dialog: bool = False         # password dialog for casks that need administrator rights (askpass.py)
+    askpass_timeout_seconds: int = 120
     extra_topgrade_args: list = field(default_factory=list)
 
     @classmethod
@@ -97,6 +103,8 @@ class Config:
             raise ValueError("interval_days must be between 0.04 (1 hour) and 60")
         if float(self.timeout_minutes) <= 0:
             raise ValueError("timeout_minutes must be positive")
+        if not 10 <= int(self.askpass_timeout_seconds) <= 3600:
+            raise ValueError("askpass_timeout_seconds must be between 10 and 3600")
         if int(self.keep_runs) < 1:
             raise ValueError("keep_runs must be at least 1")
 

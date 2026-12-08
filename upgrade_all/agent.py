@@ -137,7 +137,8 @@ def grant_access(paths: Paths, config: Config, step: str = "", wait_seconds: int
     print("topgrade: %s" % os.path.realpath(topgrade))
     print("Running the step %r as a background job. If macOS asks, click Allow." % step)
     if launchctl("submit", "-l", label, "-o", str(log), "-e", str(log), "--",
-                 topgrade, "--yes", "--no-ask-retry", "--no-self-update", "--only", step) != 0:
+                 "/usr/bin/env", "TOPGRADE_SKIP_BRKC_NOTIFY=true",
+                 topgrade, "--yes", "--no-ask-retry", "--disable", "self_update", "--only", step) != 0:
         print("launchctl submit failed.")
         return 2
     from . import summary

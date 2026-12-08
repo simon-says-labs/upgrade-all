@@ -59,18 +59,30 @@ class RunTest(unittest.TestCase):
         upgrade = calls.index(["brew", "upgrade", "topgrade"])
         main = next(i for i, c in enumerate(calls) if c[:2] == ["topgrade", "--yes"])
         self.assertLess(upgrade, main)  # topgrade is updated BEFORE the run
-        self.assertEqual(calls[main], ["topgrade", "--yes", "--no-ask-retry", "--no-self-update", "--cleanup",
-                                       "--disable", "system"])
+        self.assertEqual(calls[main], ["topgrade", "--yes", "--no-ask-retry", "--cleanup",
+                                       "--disable", "self_update", "system"])
         self.assertIn("Your Mac is up to date.", self.report)
         self.assertEqual(len(result.rows), 4)
         state = json.loads(self.paths.state.read_text())
         self.assertEqual((state["outcome"], state["exit_code"]), ("ok", 0))
 
+    def test_new_major_topgrade_runs_unattended(self):
+        # 2026-12-08: topgrade 18.0.0 asked "Continue?" about its breaking changes and the run failed.
+        result = self.go({"breaking_notice": True, "main": {"exit": 0, "summary": ALL_OK}})
+        self.assertEqual((result.outcome, result.exit_code), ("ok", 0))
+
+    def test_self_update_disabled_once(self):
+        config = Config(language="en", retry_delay_seconds=0, open_report="never",
+                        disable_steps=["system", "self_update"])
+        self.go({"main": {"exit": 0, "summary": ALL_OK}}, config)
+        main = next(c for c in self.call_list() if c[:2] == ["topgrade", "--yes"])
+        self.assertEqual(main.count("self_update"), 1)
+
     def test_failed_step_fixed_by_retry(self):
         result = self.go({"main": {"exit": 1, "summary": [["Brew (ARM)", "OK"], ["npm", "FAILED"]]},
                           "retry": {"exit": 0, "summary": [["npm", "OK"]]}})
         self.assertEqual((result.outcome, result.exit_code, result.fixed), ("fixed", 0, ["npm"]))
-        self.assertIn(["topgrade", "--yes", "--no-ask-retry", "--no-self-update", "--only", "node"], self.call_list())
+        self.assertIn(["topgrade", "--yes", "--no-ask-retry", "--disable", "self_update", "--only", "node"], self.call_list())
         self.assertIn("fixed by the automatic retry: npm", self.report)
 
     def test_still_failing_with_access_problem(self):

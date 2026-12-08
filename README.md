@@ -45,7 +45,7 @@ keine Gedanken mehr machen.
 1. **Erneuert zuerst topgrade.** Sonst aktualisiert der Homebrew-Schritt topgrade während des Laufs, und `--cleanup`
    entfernt den Ordner der Version, die gerade läuft. Spätere Schritte, die geschützte Orte berühren (zum Beispiel
    eine externe Festplatte), verweigert macOS dann, mit irreführenden Meldungen.
-2. **Startet topgrade ohne Rückfragen** (`--yes --no-ask-retry --no-self-update --cleanup`). macOS-Systemupdates
+2. **Startet topgrade ohne Rückfragen** (`--yes --no-ask-retry --disable self_update --cleanup`). macOS-Systemupdates
    bleiben außen vor, weil sie ein Passwort verlangen.
 3. **Startet Homebrew-Dienste neu**, die noch eine Version ausführen, deren Ordner gerade entfernt wurde.
 4. **Wiederholt jeden fehlgeschlagenen Schritt einmal** nach einer kurzen Pause, genau diesen Schritt
@@ -179,7 +179,7 @@ longer have to think about updates at all.
 1. **Updates topgrade first.** Otherwise the run's Homebrew step updates topgrade itself and `--cleanup` removes
    the folder of the version that is still running. Later steps that touch protected places (for example an
    external disk) are then denied by macOS, with misleading messages.
-2. **Runs topgrade without questions** (`--yes --no-ask-retry --no-self-update --cleanup`, macOS system updates
+2. **Runs topgrade without questions** (`--yes --no-ask-retry --disable self_update --cleanup`, macOS system updates
    left out because they ask for a password).
 3. **Restarts Homebrew services** that still run a version whose folder was just removed.
 4. **Retries every failed step once**, after a short pause, with exactly that step (`topgrade --only <step>`).
