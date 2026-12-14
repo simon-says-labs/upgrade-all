@@ -3,6 +3,19 @@
 All notable changes to Upgrade All. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/).
 
+## 1.2.0 - 2026-12-14
+
+### Added
+- `Upgrade All.app` (`macos/`): the LaunchAgent starts this small app, and the app starts python, topgrade, brew and
+  the hooks as its children. macOS then asks about permissions (external disk, local network, quitting apps) for
+  one program that stays the same, instead of for every new topgrade or Ollama version. Built by `install` with
+  `swiftc`, or taken ready-made from `macos/Upgrade All.app` (signed release); `--no-app` keeps the old way.
+- `install --password` and `upgrade-all password`: the Mac password once, checked with sudo, kept in the login
+  keychain and read only by the app (`askpass_keychain`). A password that is no longer accepted is tried once and
+  reported (`password_problem` in `state.json`).
+- `install --hooks <folder>` copies extra steps into the hooks folder (copies replace older links).
+- `upgrade-all step <name>`: one topgrade step in the foreground; `grant-access` runs it through the app.
+
 ## 1.1.0 - 2026-12-08
 
 ### Fixed

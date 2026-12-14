@@ -1,4 +1,4 @@
-"""Command line: upgrade-all install | run | status | grant-access | uninstall | sample-report
+"""Command line: upgrade-all install | run | status | password | grant-access | step | uninstall | sample-report
 
 Copyright (c) 2026 Simon Eckmiller. MIT License.
 """
@@ -19,6 +19,13 @@ def main(argv=None) -> int:
     commands = parser.add_subparsers(dest="command", required=True)
     install = commands.add_parser("install", help="copy the program and set up the background job")
     install.add_argument("--no-agent", action="store_true", help="do not set up the LaunchAgent")
+    install.add_argument("--no-app", action="store_true", help="start python directly instead of Upgrade All.app")
+    install.add_argument("--password", action="store_true",
+                         help="ask once for the Mac password and keep it in the keychain (casks with admin rights)")
+    install.add_argument("--hooks", type=Path, help="copy the extra steps from this folder into the hooks folder")
+    commands.add_parser("password", help="keep (again) the Mac password in the keychain, for casks with admin rights")
+    one = commands.add_parser("step", help="run one topgrade step now, in the foreground (used by grant-access)")
+    one.add_argument("name")
     commands.add_parser("run", help="update now (this is what the background job runs)")
     commands.add_parser("status", help="show the background job and the last run")
     access = commands.add_parser("grant-access", help="let macOS ask again for access for the current topgrade")
@@ -32,7 +39,12 @@ def main(argv=None) -> int:
 
     paths, home = Paths.default(), Path.home()
     if args.command == "install":
-        return agent.install(paths, home, Path(__file__).resolve().parent, with_agent=not args.no_agent)
+        return agent.install(paths, home, Path(__file__).resolve().parent, with_agent=not args.no_agent,
+                             with_app=not args.no_app, password=args.password, hooks=args.hooks)
+    if args.command == "password":
+        return agent.set_password(paths)
+    if args.command == "step":
+        return run.one_step(paths, args.name)
     if args.command == "run":
         return run.main(paths)
     if args.command == "status":

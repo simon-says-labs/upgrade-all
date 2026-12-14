@@ -124,17 +124,74 @@ class AgentTest(unittest.TestCase):
         self.assertFalse(plist["RunAtLoad"])
         self.assertEqual(plist["EnvironmentVariables"]["PYTHONPATH"], str(paths.app))
 
+    def test_launch_agent_starts_the_app(self):
+        paths = Paths(support=Path("/Users/alex/Library/Application Support/upgrade-all"),
+                      logs=Path("/Users/alex/Library/Logs/upgrade-all"))
+        self.assertEqual(paths.app_bundle, Path("/Users/alex/Applications/Upgrade All.app"))
+        plist = agent.agent_plist(paths, Config(), app=paths.app_executable)
+        self.assertEqual(plist["ProgramArguments"],
+                         ["/Users/alex/Applications/Upgrade All.app/Contents/MacOS/upgrade-all", "run"])
+
+    def test_hooks_are_copied_and_old_links_replaced(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            paths = Paths(support=root / "support", logs=root / "logs")
+            source, elsewhere = root / "kit", root / "cloud"
+            source.mkdir()
+            elsewhere.mkdir()
+            (source / "50-extra.py").write_text("new")
+            (source / "50-extra.py").chmod(0o755)
+            (source / ".hidden").write_text("x")
+            (elsewhere / "50-extra.py").write_text("original")
+            paths.hooks.mkdir(parents=True)
+            (paths.hooks / "50-extra.py").symlink_to(elsewhere / "50-extra.py")
+            self.assertEqual(agent.install_hooks(paths, source), ["50-extra.py"])
+            hook = paths.hooks / "50-extra.py"
+            self.assertFalse(hook.is_symlink())
+            self.assertEqual(hook.read_text(), "new")
+            self.assertTrue(hook.stat().st_mode & 0o100)
+            self.assertEqual((elsewhere / "50-extra.py").read_text(), "original")  # the link's target untouched
+
+    def test_password_is_checked_before_it_is_kept(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            paths = Paths(support=root / "support", logs=root / "logs")
+            Config().save(paths.config)
+            paths.app_executable.parent.mkdir(parents=True)
+            paths.app_executable.write_text("#!/bin/sh\n")
+            paths.app_executable.chmod(0o755)
+            calls = []
+
+            class Done:
+                def __init__(self, code):
+                    self.returncode, self.stdout, self.stderr = code, "", ""
+
+            def fake(accepts):
+                def run(argv, **kwargs):
+                    calls.append(argv[1:] if argv[0] == str(paths.app_executable) else argv)
+                    return Done(1 if argv[:3] == ["sudo", "-A", "-v"] and not accepts else 0)
+                return run
+
+            self.assertEqual(agent.set_password(paths, fake(False), "wrong"), 1)
+            self.assertIn(["forget-password"], calls)  # a rejected password is not kept
+            self.assertFalse(Config.load(paths.config).askpass_keychain)
+            calls.clear()
+            self.assertEqual(agent.set_password(paths, fake(True), "right"), 0)
+            self.assertEqual(calls[0], ["store-password"])
+            self.assertNotIn(["forget-password"], calls)
+            self.assertTrue(Config.load(paths.config).askpass_keychain)
+
     def test_install_files_only(self):
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             paths = Paths(support=root / "support", logs=root / "logs")
-            self.assertEqual(agent.install(paths, root, ROOT / "upgrade_all", with_agent=False), 0)
+            self.assertEqual(agent.install(paths, root, ROOT / "upgrade_all", with_agent=False, with_app=False), 0)
             self.assertTrue((paths.app / "upgrade_all" / "run.py").exists())
             self.assertEqual(json.loads(paths.config.read_text())["interval_days"], 3)
             self.assertTrue((paths.support / "upgrade-all").stat().st_mode & 0o100)
             # a second install keeps the settings and moves the old program copy to the Trash
             Config(interval_days=5).save(paths.config)
-            self.assertEqual(agent.install(paths, root, ROOT / "upgrade_all", with_agent=False), 0)
+            self.assertEqual(agent.install(paths, root, ROOT / "upgrade_all", with_agent=False, with_app=False), 0)
             self.assertEqual(json.loads(paths.config.read_text())["interval_days"], 5)
             self.assertEqual(len(list((root / ".Trash").glob("upgrade-all-app-*"))), 1)
 

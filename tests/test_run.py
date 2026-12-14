@@ -139,6 +139,30 @@ class RunTest(unittest.TestCase):
         self.assertEqual(result.services_restarted, ["ollama"])  # redis has no cellar folder
         self.assertIn(["brew", "services", "restart", "ollama"], self.call_list())
 
+    def stored_password(self, password):
+        """An executable that answers like Upgrade All.app's askpass mode, with `password` in the keychain."""
+        app = self.tmp / "app"
+        app.write_text("#!/bin/sh\necho %s\n" % password)
+        app.chmod(0o755)
+        self.env["UPGRADE_ALL_APP"] = str(app)
+        self.env["FAKE_SUDO_PASSWORD"] = "right"
+        return Config(language="en", retry_delay_seconds=0, open_report="never", askpass_keychain=True)
+
+    def test_keychain_password_is_used_and_forgotten(self):
+        config = self.stored_password("right")
+        result = self.go({"main": {"exit": 0, "summary": ALL_OK}}, config)
+        self.assertFalse(result.password_problem)
+        sudo = [c for c in self.call_list() if c[0] == "sudo"]
+        self.assertEqual(sudo, [["sudo", "-k"], ["sudo", "-A", "-v"], ["sudo", "-k"]])  # checked once, ticket dropped
+        self.assertNotIn("upgrade-all password", self.report)
+
+    def test_wrong_keychain_password_is_reported(self):
+        config = self.stored_password("old")
+        result = self.go({"main": {"exit": 0, "summary": ALL_OK}}, config)
+        self.assertTrue(result.password_problem)
+        self.assertIn("upgrade-all password", self.report)
+        self.assertTrue(json.loads(self.paths.state.read_text())["password_problem"])
+
     def test_hooks(self):
         self.paths.hooks.mkdir(parents=True)
         hooks = {"10-ok": "echo working; echo Summary: 3 updated", "20-skip": "exit 3",

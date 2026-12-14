@@ -81,7 +81,8 @@ Das kopiert das Programm nach `~/Library/Application Support/upgrade-all/` und r
 | `upgrade-all run` | Jetzt aktualisieren (das führt auch der Hintergrundauftrag aus). |
 | `upgrade-all status` | Hintergrundauftrag, letzter Lauf, nächster Lauf, letzter Bericht. |
 | `upgrade-all grant-access [schritt]` | Lässt macOS erneut nach dem Zugriff für das aktuelle topgrade fragen (siehe unten). |
-| `upgrade-all install` | Installieren oder aktualisieren; deine Einstellungen bleiben. `--no-agent` ohne Hintergrundauftrag. |
+| `upgrade-all install` | Installieren oder aktualisieren; deine Einstellungen bleiben. Legt `~/Applications/Upgrade All.app` an (siehe „Ohne Rückfragen“). `--password` fragt einmal das Mac-Passwort ab, `--hooks <ordner>` kopiert Zusatzschritte, `--no-agent` ohne Hintergrundauftrag, `--no-app` ohne App. |
+| `upgrade-all password` | Mac-Passwort (erneut) im Schlüsselbund hinterlegen, z. B. nach einer Passwortänderung. |
 | `upgrade-all uninstall` | Meldet den Hintergrundauftrag ab und verschiebt das Programm in den Papierkorb. `--logs` auch die Logs. |
 
 ### Einstellungen
@@ -102,6 +103,9 @@ Das kopiert das Programm nach `~/Library/Application Support/upgrade-all/` und r
 | `open_report` | `always` | `always` (immer), `problems` (nur bei Problemen) oder `never` (nie). |
 | `keep_runs` | `60` | Aufbewahrte Läufe; ältere Logs und Berichte gehen in den Papierkorb. |
 | `access_probe_step` | `skills` | Schritt für `grant-access`, wenn der letzte Lauf keinen genannt hat. |
+| `askpass_dialog` | `false` | Passwortfenster für Casks, die Administratorrechte brauchen (z. B. fuse-t). Setzt `SUDO_ASKPASS`; Homebrew ruft dann `sudo -A` auf. |
+| `askpass_timeout_seconds` | `120` | So lange wartet das Passwortfenster (10 bis 3600). |
+| `askpass_keychain` | `false` | Das einmal hinterlegte Passwort aus dem Schlüsselbund verwenden (setzt `install --password` bzw. `password`). Hat Vorrang vor `askpass_dialog`. |
 | `extra_topgrade_args` | `[]` | Weitere Argumente für topgrade, z. B. `["--disable", "containers"]`. |
 
 ### Zusatzschritte (Hooks)
@@ -116,6 +120,18 @@ Ein Hook auf einer externen Festplatte kann im Hintergrund mit `Operation not pe
 macOS prüft den Zugriff je Programm, und `/bin/sh` hat dort meist keine Erlaubnis. Solche Hooks auf die interne
 Platte legen oder von einem Interpreter starten lassen, der den Zugriff schon hat (zum Beispiel
 `#!/opt/homebrew/bin/python3`).
+
+### Ohne Rückfragen
+
+macOS merkt sich Erlaubnisse (Dateien auf einer externen Festplatte, lokales Netzwerk, andere Apps beenden) je
+**verantwortlichem Programm**. Seit 1.2.0 startet der Hintergrundauftrag deshalb `~/Applications/Upgrade All.app`,
+und die App startet alles Weitere. Für macOS fragt damit immer dasselbe Programm; eine Erlaubnis gilt, bis die App
+eine neue Signatur bekommt, also auch nach jedem topgrade-, Homebrew- oder Ollama-Update. Mit einer Developer-ID-
+Signatur (`UPGRADE_ALL_SIGN_IDENTITY` beim Bauen, `macos/build.sh`) überdauert sie auch Updates von Upgrade All.
+
+`install --password` fragt einmal nach dem Mac-Passwort, prüft es mit `sudo` und legt es im Anmelde-Schlüsselbund
+ab; lesen darf es nur die App, und nur ohne Rückfrage (im Hintergrund würde niemand antworten). Wird es nicht mehr
+angenommen, versucht sudo es genau einmal, der Bericht sagt es, und `upgrade-all password` hinterlegt das neue.
 
 ### Wenn macOS den Zugriff verweigert
 
@@ -215,7 +231,8 @@ This copies the program to `~/Library/Application Support/upgrade-all/` and sets
 | `upgrade-all run` | Update now (this is what the background job runs). |
 | `upgrade-all status` | Background job, last run, next run, last report. |
 | `upgrade-all grant-access [step]` | Lets macOS ask again for access for the current topgrade (see below). |
-| `upgrade-all install` | Install or update; keeps your settings. `--no-agent` skips the background job. |
+| `upgrade-all install` | Install or update; keeps your settings. Sets up `~/Applications/Upgrade All.app` (see "Without questions"). `--password` asks once for the Mac password, `--hooks <folder>` copies extra steps, `--no-agent` skips the background job, `--no-app` the app. |
+| `upgrade-all password` | Keep the Mac password in the keychain (again), e.g. after you changed it. |
 | `upgrade-all uninstall` | Unloads the background job and moves the program to the Trash. `--logs` moves the logs too. |
 
 ### Settings
@@ -236,6 +253,9 @@ This copies the program to `~/Library/Application Support/upgrade-all/` and sets
 | `open_report` | `always` | `always`, `problems` or `never`. |
 | `keep_runs` | `60` | Runs to keep; older logs and reports go to the Trash. |
 | `access_probe_step` | `skills` | Step `grant-access` uses when the last run named none. |
+| `askpass_dialog` | `false` | Password dialog for casks that need administrator rights (e.g. fuse-t). Sets `SUDO_ASKPASS`, so Homebrew calls `sudo -A`. |
+| `askpass_timeout_seconds` | `120` | How long the dialog waits (10 to 3600). |
+| `askpass_keychain` | `false` | Use the password kept once in the keychain (set by `install --password` or `password`). Wins over `askpass_dialog`. |
 | `extra_topgrade_args` | `[]` | More arguments for topgrade, e.g. `["--disable", "containers"]`. |
 
 ### Extra steps (hooks)
@@ -248,6 +268,18 @@ See [examples/hooks](examples/hooks) for one that keeps a Brewfile of everything
 A hook that lives on an external disk may fail in the background with `Operation not permitted` (exit 126):
 macOS checks access per program, and `/bin/sh` usually has no permission there. Keep such hooks on the internal
 disk, or let an interpreter that already has access run them (for example `#!/opt/homebrew/bin/python3`).
+
+### Without questions
+
+macOS remembers permissions (files on an external disk, the local network, quitting other apps) per **responsible
+program**. Since 1.2.0 the background job therefore starts `~/Applications/Upgrade All.app`, and the app starts
+everything else. To macOS the same program asks every time; a permission lasts until the app gets a new signature,
+so also across every topgrade, Homebrew or Ollama update. Signed with a Developer ID (`UPGRADE_ALL_SIGN_IDENTITY`
+when building, `macos/build.sh`) it also survives updates of Upgrade All.
+
+`install --password` asks once for the Mac password, checks it with `sudo` and keeps it in the login keychain; only
+the app reads it, and only without a question (in the background nobody could answer). If it is no longer accepted,
+sudo tries exactly once, the report says so, and `upgrade-all password` keeps the new one.
 
 ### When macOS denies access
 

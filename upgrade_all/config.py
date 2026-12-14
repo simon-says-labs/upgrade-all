@@ -16,6 +16,7 @@ from pathlib import Path
 
 LANGUAGES = ("en", "de", "fr", "it", "es")
 AGENT_LABEL = "labs.simon-says.upgrade-all"
+APP_NAME = "Upgrade All.app"
 EXTRA_PATH = ["/opt/homebrew/bin", "/opt/homebrew/sbin", "/usr/local/bin", "/usr/local/sbin"]
 
 
@@ -61,6 +62,17 @@ class Paths:
     def lock(self) -> Path:
         return self.support / "run.lock"
 
+    @property
+    def app_bundle(self) -> Path:
+        """Upgrade All.app, the program the LaunchAgent starts (macos/UpgradeAll.swift)."""
+        if self.support.name != "upgrade-all" or self.support.parent.name != "Application Support":
+            return self.support / "Applications" / APP_NAME      # UPGRADE_ALL_HOME (tests)
+        return self.support.parent.parent.parent / "Applications" / APP_NAME
+
+    @property
+    def app_executable(self) -> Path:
+        return self.app_bundle / "Contents" / "MacOS" / "upgrade-all"
+
 
 @dataclass
 class Config:
@@ -77,6 +89,7 @@ class Config:
     keep_runs: int = 60
     access_probe_step: str = "skills"
     askpass_dialog: bool = False         # password dialog for casks that need administrator rights (askpass.py)
+    askpass_keychain: bool = False       # the password stored once by `upgrade-all password` (Upgrade All.app)
     askpass_timeout_seconds: int = 120
     extra_topgrade_args: list = field(default_factory=list)
 

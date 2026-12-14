@@ -112,6 +112,7 @@ class RunResult:
     services_failed: list = field(default_factory=list)
     access_problem: bool = False
     access_steps: list = field(default_factory=list)
+    password_problem: bool = False   # askpass_keychain is on, but sudo did not accept the stored password
     hooks: list = field(default_factory=list)
     log_file: str = ""
     log_display: str = ""
@@ -205,11 +206,28 @@ def topgrade_base(topgrade: str) -> list:
     return [topgrade, "--yes", "--no-ask-retry"]
 
 
-def run_env(config: Config, paths: Paths) -> dict:
+def keychain_askpass(system: System, paths: Paths) -> str:
+    """The app as sudo's askpass when sudo accepts the stored password, else "" (checked once per run)."""
+    executable = system.env.get("UPGRADE_ALL_APP") or str(paths.app_executable)
+    if not os.access(executable, os.X_OK):
+        return ""
+    system.output(["sudo", "-k"], timeout=10)
+    code, _ = system.output(["sudo", "-A", "-v"], timeout=60, extra_env={"SUDO_ASKPASS": executable})
+    return executable if code == 0 else ""
+
+
+def run_env(config: Config, paths: Paths, system: System = None, result=None) -> dict:
     # The first run of a new major version of topgrade prints its breaking changes and asks "Continue?".
     # Without a terminal that question fails ("Device not configured") and the run stops (measured
     # 2026-12-08 with 18.0.0). TOPGRADE_SKIP_BRKC_NOTIFY=true skips it (src/breaking_changes.rs).
     env = {"NO_COLOR": "1", "TOPGRADE_SKIP_BRKC_NOTIFY": "true"}
+    if config.askpass_keychain and system is not None:
+        executable = keychain_askpass(system, paths)
+        if executable:
+            env["SUDO_ASKPASS"] = executable
+            return env
+        if result is not None:
+            result.password_problem = True
     if config.askpass_dialog:
         env["SUDO_ASKPASS"] = str(askpass.write(paths.askpass, config.askpass_timeout_seconds))
     return env
@@ -237,7 +255,7 @@ def update(config: Config, paths: Paths, system: System, now=datetime.now) -> Ru
     result.topgrade_path = os.path.realpath(topgrade)
     result.version_before = topgrade_version(system, topgrade)
 
-    env = run_env(config, paths)
+    env = run_env(config, paths, system, result)
 
     # 1. topgrade first
     if config.pre_upgrade_topgrade and brew and system.output([brew, "list", "--versions", "topgrade"])[0] == 0:
@@ -306,6 +324,8 @@ def update(config: Config, paths: Paths, system: System, now=datetime.now) -> Ru
 
     # 5. extra steps
     result.hooks = run_hooks(system, paths, stamp, language)
+    if env.get("SUDO_ASKPASS") and config.askpass_keychain:
+        system.output(["sudo", "-k"], timeout=10)  # no sudo ticket outlives the run
 
     if result.main_exit == 0 and not result.timed_out:
         result.outcome = "ok"
@@ -334,6 +354,19 @@ def finish(result: RunResult, config: Config, paths: Paths, system: System, repo
         system.output(["open", str(report_file)])
     tidy_up(paths, int(config.keep_runs), Path(system.env.get("HOME", str(Path.home()))))
     return result
+
+
+def one_step(paths: Paths, step: str, system: System = None) -> int:
+    """One topgrade step in the foreground, with the run's environment (grant-access starts it from the app)."""
+    system = system or System()
+    config = Config.load(paths.config)
+    topgrade = system.which("topgrade")
+    if not topgrade:
+        print("topgrade was not found.")
+        return EXIT_SETUP
+    env = dict(system.env, **run_env(config, paths, system))
+    return subprocess.run(topgrade_base(topgrade) + ["--disable", NO_SELF_UPDATE, "--only", step],
+                          env=env, stdin=subprocess.DEVNULL).returncode
 
 
 def main(paths: Paths, system: System = None) -> int:

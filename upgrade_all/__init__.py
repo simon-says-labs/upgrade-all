@@ -4,4 +4,4 @@ Simon says: upgrade all!
 
 Copyright (c) 2026 Simon Eckmiller. MIT License.
 """
-__version__ = "1.1.0"
+__version__ = "1.2.0"

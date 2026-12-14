@@ -118,6 +118,9 @@ def render(result) -> str:
         notes.append(("warn", escape(t("status_aborted"))))
     if result.hook_problems:
         notes.append(("warn", escape(t("status_hooks", ", ".join(result.hook_problems)))))
+    if getattr(result, "password_problem", False):
+        notes.append(("warn", "<b>%s</b><br>%s <code>upgrade-all password</code>" % (
+            escape(t("password_title")), escape(t("password_text")))))
     if result.access_problem:
         step = result.access_steps[0] if result.access_steps else "skills"
         notes.append(("warn", "<b>%s</b><br>%s <code>upgrade-all grant-access %s</code>" % (
