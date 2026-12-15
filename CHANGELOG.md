@@ -3,6 +3,14 @@
 All notable changes to Upgrade All. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 versioning: [Semantic Versioning](https://semver.org/).
 
+## 1.3.0 - 2026-12-15
+
+### Added
+- `upgrade-all steps`: lists the topgrade steps of the last run and the switched-off ones; `--off <id>` and
+  `--on <id>` switch a step off and back on (`disable_steps` in `config.json` stays the only place for it), `--json`
+  for other programs such as a menu bar app. Only ids from topgrade's step table are accepted; `self_update` stays
+  off.
+
 ## 1.2.0 - 2026-12-14
 
 ### Added

@@ -80,6 +80,7 @@ Das kopiert das Programm nach `~/Library/Application Support/upgrade-all/` und r
 |---|---|
 | `upgrade-all run` | Jetzt aktualisieren (das führt auch der Hintergrundauftrag aus). |
 | `upgrade-all status` | Hintergrundauftrag, letzter Lauf, nächster Lauf, letzter Bericht. |
+| `upgrade-all steps [--off SCHRITT \| --on SCHRITT] [--json]` | topgrade-Schritte zeigen oder einzeln ab- und wieder anwählen (schreibt `disable_steps`; nur IDs aus topgrades Schritttabelle). |
 | `upgrade-all grant-access [schritt]` | Lässt macOS erneut nach dem Zugriff für das aktuelle topgrade fragen (siehe unten). |
 | `upgrade-all install` | Installieren oder aktualisieren; deine Einstellungen bleiben. Legt `~/Applications/Upgrade All.app` an (siehe „Ohne Rückfragen“). `--password` fragt einmal das Mac-Passwort ab, `--hooks <ordner>` kopiert Zusatzschritte, `--no-agent` ohne Hintergrundauftrag, `--no-app` ohne App. |
 | `upgrade-all password` | Mac-Passwort (erneut) im Schlüsselbund hinterlegen, z. B. nach einer Passwortänderung. |
@@ -230,6 +231,7 @@ This copies the program to `~/Library/Application Support/upgrade-all/` and sets
 |---|---|
 | `upgrade-all run` | Update now (this is what the background job runs). |
 | `upgrade-all status` | Background job, last run, next run, last report. |
+| `upgrade-all steps [--off STEP \| --on STEP] [--json]` | List the topgrade steps, or switch one off and on again (writes `disable_steps`; only ids from topgrade's step table). |
 | `upgrade-all grant-access [step]` | Lets macOS ask again for access for the current topgrade (see below). |
 | `upgrade-all install` | Install or update; keeps your settings. Sets up `~/Applications/Upgrade All.app` (see "Without questions"). `--password` asks once for the Mac password, `--hooks <folder>` copies extra steps, `--no-agent` skips the background job, `--no-app` the app. |
 | `upgrade-all password` | Keep the Mac password in the keychain (again), e.g. after you changed it. |

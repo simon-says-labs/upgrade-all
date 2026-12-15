@@ -75,6 +75,7 @@ Questo copia il programma in `~/Library/Application Support/upgrade-all/` e conf
 |---|---|
 | `upgrade-all run` | Aggiorna adesso (è ciò che esegue il processo in background). |
 | `upgrade-all status` | Processo in background, ultima esecuzione, prossima esecuzione, ultimo rapporto. |
+| `upgrade-all steps [--off PASSO \| --on PASSO] [--json]` | Mostra i passi di topgrade, o ne disattiva e riattiva uno (scrive `disable_steps`; solo id della tabella dei passi di topgrade). |
 | `upgrade-all grant-access [step]` | Fa sì che macOS chieda di nuovo l'accesso per il topgrade attuale (vedi sotto). |
 | `upgrade-all install` | Installa o aggiorna; le tue impostazioni restano. `--password` chiede una volta la password del Mac (salvata nel portachiavi), `--hooks <cartella>` copia passaggi aggiuntivi, `--no-agent` salta il processo in background, `--no-app` l'app `~/Applications/Upgrade All.app`. |
 | `upgrade-all password` | Salvare (di nuovo) la password del Mac nel portachiavi. |

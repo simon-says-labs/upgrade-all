@@ -1,4 +1,4 @@
-"""Command line: upgrade-all install | run | status | password | grant-access | step | uninstall | sample-report
+"""Command line: upgrade-all install | run | status | steps | password | grant-access | step | uninstall | sample-report
 
 Copyright (c) 2026 Simon Eckmiller. MIT License.
 """
@@ -8,7 +8,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import __version__, agent, run
+from . import __version__, agent, run, steps
 from .config import Config, Paths
 
 
@@ -28,6 +28,11 @@ def main(argv=None) -> int:
     one.add_argument("name")
     commands.add_parser("run", help="update now (this is what the background job runs)")
     commands.add_parser("status", help="show the background job and the last run")
+    switches = commands.add_parser("steps", help="list the topgrade steps, or switch one on or off (disable_steps)")
+    which = switches.add_mutually_exclusive_group()
+    which.add_argument("--on", metavar="STEP", help="take a switched-off step back in")
+    which.add_argument("--off", metavar="STEP", help="leave a step out from the next run on")
+    switches.add_argument("--json", action="store_true", help="print the list as JSON")
     access = commands.add_parser("grant-access", help="let macOS ask again for access for the current topgrade")
     access.add_argument("step", nargs="?", default="", help="topgrade step to run, e.g. skills or node")
     remove = commands.add_parser("uninstall", help="unload the background job and move the program to the Trash")
@@ -49,6 +54,8 @@ def main(argv=None) -> int:
         return run.main(paths)
     if args.command == "status":
         return agent.status(paths, home)
+    if args.command == "steps":
+        return steps.main(paths, on=args.on, off=args.off, as_json=args.json)
     if args.command == "grant-access":
         return agent.grant_access(paths, Config.load(paths.config), args.step)
     if args.command == "uninstall":
