@@ -73,7 +73,7 @@ class StepsTest(unittest.TestCase):
         self.assertEqual(steps.label_for("brew_cask"), "Brew Cask")
         self.assertEqual(steps.label_for("nope"), "nope")
         self.assertEqual(steps.label_for("system"), "System update")     # not "pihole", one of its five labels
-        self.assertEqual(steps.label_for("go"), "go")                    # no label names the id: the id itself
+        self.assertEqual(steps.label_for("shell"), "shell")              # no label names the id: the id itself
 
 
 if __name__ == "__main__":
