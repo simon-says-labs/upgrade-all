@@ -72,6 +72,8 @@ class StepsTest(unittest.TestCase):
     def test_label_prefers_the_plain_name(self):
         self.assertEqual(steps.label_for("brew_cask"), "Brew Cask")
         self.assertEqual(steps.label_for("nope"), "nope")
+        self.assertEqual(steps.label_for("system"), "System update")     # not "pihole", one of its five labels
+        self.assertEqual(steps.label_for("go"), "go")                    # no label names the id: the id itself
 
 
 if __name__ == "__main__":

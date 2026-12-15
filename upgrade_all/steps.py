@@ -25,9 +25,15 @@ def known_ids() -> set:
 
 
 def label_for(step: str) -> str:
-    """The label topgrade prints for a step id, preferring the plain one ("Brew Cask" over "Brew Cask (ARM)")."""
-    labels = sorted((l for l, i in summary.DATA["labels"].items() if i == step), key=lambda l: ("(" in l, len(l)))
-    return labels[0] if labels else step
+    """A readable name for a step id. One label (or variants like "Brew Cask (ARM)") gives the plain label; ids that
+    stand for several programs ("system": pihole, Windows update, ...) take the label that names the id, else the id."""
+    labels = [l for l, i in summary.DATA["labels"].items() if i == step]
+    plain = {l.split(" (")[0] for l in labels}
+    if len(plain) == 1:
+        return plain.pop()
+    word = step.replace("_", " ").lower()
+    naming = sorted((l for l in labels if word in l.lower()), key=len)
+    return naming[0] if naming else step
 
 
 def overview(paths: Paths) -> list:
